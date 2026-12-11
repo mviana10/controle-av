@@ -62,6 +62,10 @@ que o Docker vai aplicar automaticamente a partir de então — inclusive em out
 > docker compose run --rm backend npx prisma migrate dev --name init
 > ```
 
+## Arquitetura do Projeto
+
+![Arquitetura do Controle AV](docs/images/arquitetura-controle-av.png)
+
 ## Estrutura do projeto
 
 ```
