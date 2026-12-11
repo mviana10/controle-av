@@ -1,0 +1,254 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum StatusEquipamento {
+  disponivel
+  reservado
+  em_uso
+  em_manutencao
+  baixado
+}
+
+enum StatusProgramacao {
+  aberta
+  em_separacao
+  em_andamento
+  finalizada
+  cancelada
+}
+
+enum CondicaoRetorno {
+  ok
+  avariado
+  extraviado
+  manutencao
+}
+
+enum TipoManutencao {
+  preventiva
+  corretiva
+}
+
+enum StatusManutencao {
+  aberta
+  em_andamento
+  concluida
+}
+
+enum TipoMovimentoHistorico {
+  cadastro
+  saida
+  retorno
+  avaria
+  manutencao_aberta
+  manutencao_concluida
+  baixa
+  inventario
+  edicao
+}
+
+enum PerfilUsuario {
+  administrador
+  tecnico
+  consulta
+}
+
+model Usuario {
+  id       Int           @id @default(autoincrement())
+  nome     String
+  login    String        @unique
+  email    String        @unique
+  senhaHash String?      @map("senha_hash")
+  perfil   PerfilUsuario @default(tecnico)
+  criadoEm DateTime      @default(now()) @map("criado_em")
+
+  programacoesResponsavel   Programacao[]   @relation("responsavelTecnico")
+  movimentacoesSaida        Movimentacao[]  @relation("operadorSaida")
+  movimentacoesRetorno      Movimentacao[]  @relation("operadorRetorno")
+  movimentacoesUtilizacao   Movimentacao[]  @relation("usuarioUtilizacao")
+  avariasRegistradas        Avaria[]        @relation("registradoPor")
+  manutencoesResponsavel    Manutencao[]    @relation("responsavelManutencao")
+  inventariosIniciados      Inventario[]    @relation("iniciadoPor")
+  historico                 Historico[]     @relation("usuarioHistorico")
+
+  @@map("usuarios")
+}
+
+model Categoria {
+  id     Int           @id @default(autoincrement())
+  nome   String        @unique
+  equipamentos Equipamento[]
+
+  @@map("categorias")
+}
+
+model TipoProgramacao {
+  id   Int    @id @default(autoincrement())
+  nome String @unique
+
+  @@map("tipos_programacao")
+}
+
+model Equipamento {
+  id             Int               @id @default(autoincrement())
+  codigoBarras   String            @unique @map("codigo_barras")
+  patrimonio     String            @unique
+  descricao      String
+  categoriaId    Int?              @map("categoria_id")
+  categoria      Categoria?        @relation(fields: [categoriaId], references: [id])
+  marca          String?
+  modelo         String?
+  numeroSerie    String?           @map("numero_serie")
+  fotoUrl        String?           @map("foto_url")
+  status         StatusEquipamento @default(disponivel)
+  localizacao    String?
+  observacoes    String?
+  dataAquisicao  DateTime?         @map("data_aquisicao")
+  valorAquisicao Decimal?          @map("valor_aquisicao") @db.Decimal(12, 2)
+  criadoEm       DateTime          @default(now()) @map("criado_em")
+  atualizadoEm   DateTime          @updatedAt @map("atualizado_em")
+
+  movimentacoes    Movimentacao[]
+  avarias          Avaria[]
+  manutencoes      Manutencao[]
+  inventarioItens  InventarioItem[]
+  historico        Historico[]
+
+  @@index([codigoBarras])
+  @@index([patrimonio])
+  @@index([status])
+  @@map("equipamentos")
+}
+
+model Programacao {
+  id                    Int               @id @default(autoincrement())
+  numero                String            @unique
+  nomeEvento            String            @map("nome_evento")
+  dataEvento            DateTime          @map("data_evento")
+  local                 String?
+  solicitante           String?
+  tipo                  String            @default("Rotativa")
+  responsavelTecnicoId  Int?              @map("responsavel_tecnico_id")
+  responsavelTecnico    Usuario?          @relation("responsavelTecnico", fields: [responsavelTecnicoId], references: [id])
+  status                StatusProgramacao @default(aberta)
+  observacoes           String?
+  criadoEm              DateTime          @default(now()) @map("criado_em")
+
+  movimentacoes Movimentacao[]
+  historico     Historico[]
+
+  @@map("programacoes")
+}
+
+model Movimentacao {
+  id                  Int              @id @default(autoincrement())
+  programacaoId       Int              @map("programacao_id")
+  programacao         Programacao      @relation(fields: [programacaoId], references: [id])
+  equipamentoId       Int              @map("equipamento_id")
+  equipamento         Equipamento      @relation(fields: [equipamentoId], references: [id])
+  dataSaida           DateTime?        @map("data_saida")
+  operadorSaidaId     Int?             @map("operador_saida_id")
+  operadorSaida       Usuario?         @relation("operadorSaida", fields: [operadorSaidaId], references: [id])
+  usuarioUtilizacaoId Int?             @map("usuario_utilizacao_id")
+  usuarioUtilizacao   Usuario?         @relation("usuarioUtilizacao", fields: [usuarioUtilizacaoId], references: [id])
+  checklistSaida       Json?           @map("checklist_saida")
+  dataRetorno         DateTime?        @map("data_retorno")
+  operadorRetornoId   Int?             @map("operador_retorno_id")
+  operadorRetorno     Usuario?         @relation("operadorRetorno", fields: [operadorRetornoId], references: [id])
+  condicaoRetorno     CondicaoRetorno? @map("condicao_retorno")
+  checklistRetorno     Json?           @map("checklist_retorno")
+  observacao          String?
+
+  avarias Avaria[]
+
+  @@index([equipamentoId])
+  @@index([programacaoId])
+  @@map("movimentacoes")
+}
+
+model Avaria {
+  id               Int           @id @default(autoincrement())
+  equipamentoId    Int           @map("equipamento_id")
+  equipamento      Equipamento   @relation(fields: [equipamentoId], references: [id])
+  movimentacaoId   Int?          @map("movimentacao_id")
+  movimentacao     Movimentacao? @relation(fields: [movimentacaoId], references: [id])
+  descricao        String
+  registradoPorId  Int?          @map("registrado_por_id")
+  registradoPor    Usuario?      @relation("registradoPor", fields: [registradoPorId], references: [id])
+  registradoEm     DateTime      @default(now()) @map("registrado_em")
+
+  manutencoes Manutencao[]
+
+  @@map("avarias")
+}
+
+model Manutencao {
+  id                 Int              @id @default(autoincrement())
+  equipamentoId      Int              @map("equipamento_id")
+  equipamento        Equipamento      @relation(fields: [equipamentoId], references: [id])
+  avariaId           Int?             @map("avaria_id")
+  avaria             Avaria?          @relation(fields: [avariaId], references: [id])
+  tipo               TipoManutencao
+  problema           String?
+  diagnostico        String?
+  solucao            String?
+  responsavelId      Int?             @map("responsavel_id")
+  responsavel        Usuario?         @relation("responsavelManutencao", fields: [responsavelId], references: [id])
+  status             StatusManutencao @default(aberta)
+  dataAbertura       DateTime         @default(now()) @map("data_abertura")
+  dataConclusao      DateTime?        @map("data_conclusao")
+  proximaPreventiva  DateTime?        @map("proxima_preventiva")
+  custo              Decimal?         @db.Decimal(12, 2)
+
+  @@map("manutencoes")
+}
+
+model Inventario {
+  id             Int              @id @default(autoincrement())
+  local          String?
+  iniciadoPorId  Int?             @map("iniciado_por_id")
+  iniciadoPor    Usuario?         @relation("iniciadoPor", fields: [iniciadoPorId], references: [id])
+  iniciadoEm     DateTime         @default(now()) @map("iniciado_em")
+  finalizadoEm   DateTime?        @map("finalizado_em")
+
+  itens InventarioItem[]
+
+  @@map("inventarios")
+}
+
+model InventarioItem {
+  id             Int         @id @default(autoincrement())
+  inventarioId   Int         @map("inventario_id")
+  inventario     Inventario  @relation(fields: [inventarioId], references: [id])
+  equipamentoId  Int         @map("equipamento_id")
+  equipamento    Equipamento @relation(fields: [equipamentoId], references: [id])
+  conferido      Boolean     @default(false)
+  divergencia    String?
+  lidoEm         DateTime?   @map("lido_em")
+
+  @@map("inventario_itens")
+}
+
+model Historico {
+  id             Int                     @id @default(autoincrement())
+  equipamentoId  Int                     @map("equipamento_id")
+  equipamento    Equipamento             @relation(fields: [equipamentoId], references: [id])
+  programacaoId  Int?                    @map("programacao_id")
+  programacao    Programacao?            @relation(fields: [programacaoId], references: [id])
+  tipoMovimento  TipoMovimentoHistorico  @map("tipo_movimento")
+  usuarioId      Int?                    @map("usuario_id")
+  usuario        Usuario?                @relation("usuarioHistorico", fields: [usuarioId], references: [id])
+  descricao      String?
+  dataHora       DateTime                @default(now()) @map("data_hora")
+
+  @@index([equipamentoId])
+  @@index([dataHora])
+  @@map("historico")
+}

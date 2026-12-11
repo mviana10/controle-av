@@ -1,0 +1,27 @@
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+.env
+.env.local
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build files
+dist/
+build/
+*.tsbuildinfo
+
+# IDE
+.vscode/
+
+# Dados internos de inventário
+backend/prisma/import-pdf-equipamentos.ts
