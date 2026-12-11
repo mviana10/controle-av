@@ -65,7 +65,7 @@ que o Docker vai aplicar automaticamente a partir de então — inclusive em out
 ## Estrutura do projeto
 
 ```
-sesc-av/
+controle av/
 ├── docker-compose.yml
 ├── backend/                    # API NestJS
 │   ├── prisma/
@@ -110,11 +110,6 @@ Na tela de Programações, administradores e operadores podem editar os dados; s
 administrador pode excluir. A exclusão é recusada quando existem movimentações vinculadas,
 preservando a rastreabilidade.
 
-## Inventário inicial importado
-
- Para cada item, o campo foi usado como patrimônio e código de barras, junto com a descrição e a
-localização informadas no relatório. Os itens foram cadastrados com status inicial disponível
-e categoria Microfones.
 
 ## Edição de equipamentos
 
@@ -190,7 +185,7 @@ curl -X POST http://localhost:3000/api/programacoes \
 
 ## Próximos passos sugeridos
 
-- **Autenticação corporativa**: avaliar integração futura Microsoft Entra ID (SSO), mantendo o login local simples como alternativa
+- **Autenticação corporativa**: avaliar integração futura com Microsoft Entra ID (SSO), mantendo o login local simples como alternativa
 - **Leitura por câmera em campo**: adicionar `html5-qrcode` ou `ZXing-js` no frontend para técnicos sem leitor USB/Bluetooth dedicado
 - **Modo offline**: Service Worker + fila local (IndexedDB) no frontend, para o depósito com sinal de rede instável
 - **Relatórios exportáveis**: endpoint de exportação em Excel/PDF no backend (ex.: `exceljs`, `puppeteer` ou `pdfkit`)
