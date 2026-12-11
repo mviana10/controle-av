@@ -66,6 +66,10 @@ que o Docker vai aplicar automaticamente a partir de então — inclusive em out
 
 ![Arquitetura do Controle AV](docs/images/arquitetura-controle-av.png)
 
+### Arquitetura final
+
+![Arquitetura final do Controle AV](docs/images/arquitetura-controle-av-final.webp.png)
+
 ## Estrutura do projeto
 
 ```
